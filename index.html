@@ -197,6 +197,10 @@ dialog.dz::backdrop{background:rgba(60,45,75,.38)}
 .dz .bk{margin-top:12px;padding:0 12px;min-height:38px;color:var(--c0);border-color:var(--line)}
 .dz label{margin-top:14px}.dz .acts{margin-top:18px;justify-content:flex-end}
 @media(max-width:560px){.drow{flex-direction:column;align-items:stretch;gap:10px}.drow button{width:100%}.dz .acts button{flex:1}}
+.bkalt{margin-top:12px;line-height:1.9}
+button.lnk{min-height:0;padding:0 2px;border:0;border-radius:4px;background:none;color:var(--c0);text-decoration:underline;text-underline-offset:3px;font-size:inherit;font-weight:700;vertical-align:baseline}
+#dp .dzi{background:var(--soft);color:var(--c0)}
+#dpx{margin-top:12px;min-height:120px;font-size:13px;font-family:ui-monospace,Menlo,monospace;line-height:1.4;word-break:break-all}
 </style>
 </head>
 <body>
@@ -320,6 +324,7 @@ dialog.dz::backdrop{background:rgba(60,45,75,.38)}
         <h3><i data-ic="dl"></i>備份與還原</h3>
         <p class="note">備份檔會存下全部明細、分類、支付方式和記住的店家。換手機或換瀏覽器時，在新的地方按「從備份檔還原」就能接著記。</p>
         <div class="acts"><button class="pri" id="bakdl">下載備份檔</button><button id="bakup">從備份檔還原</button><button class="ghost" id="copycsv">複製全部明細（CSV）</button></div>
+        <p class="note bkalt">在 LINE 裡打開、存不了檔案嗎？可以改用<button type="button" class="lnk" id="bakcopy">複製備份文字</button>，還原時用<button type="button" class="lnk" id="bakpaste">貼上備份文字</button>。</p>
         <input type="file" id="bakfile" accept=".json,application/json" hidden>
       </div>
       <div class="dcard danger">
@@ -342,6 +347,11 @@ dialog.dz::backdrop{background:rgba(60,45,75,.38)}
   <button type="button" class="ghost bk" id="dzbk">先下載備份檔</button>
   <div id="dzty"><label for="dzin">請輸入「清除」兩個字來確認</label><input id="dzin" autocomplete="off" placeholder="清除"></div>
   <div class="acts"><button value="no" class="ghost" id="dzno">取消</button><button value="ok" class="danger" id="dzok">確定清除</button></div>
+</form></dialog>
+<dialog class="dz" id="dp" aria-labelledby="dpt"><form method="dialog">
+  <div class="dzi" id="dpi"></div><h3 id="dpt"></h3><p id="dpm"></p>
+  <textarea id="dpx" rows="5" spellcheck="false" aria-label="備份文字"></textarea>
+  <div class="acts"><button value="no" class="ghost">關閉</button><button value="ok" class="pri" id="dpok"></button></div>
 </form></dialog>
 <div class="toast" id="toast" hidden><span id="tmsg"></span><button id="tundo" hidden>復原</button></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -889,10 +899,34 @@ function drawRng(){
 }
 ['#dfrom','#dto'].forEach(k=>$(k).addEventListener('input',drawRng));
 function bakName(){const d=new Date();return `記帳本備份-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`}
+const bakBody=()=>JSON.stringify({app:'ledger',v:1,at:new Date().toISOString(),cfg,txs});
+const IN_APP=/\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
+const TOUCH=matchMedia('(pointer:coarse)').matches;
 function downloadBak(){
-  const blob=new Blob([JSON.stringify({app:'ledger',v:1,at:new Date().toISOString(),cfg,txs},null,1)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=bakName();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  toast(`已下載備份檔（${txs.length} 筆）`);
+  const body=bakBody(),n=txs.length;
+  plainSave(body,n);
+}
+function plainSave(body,n){
+  let file=null;try{file=new File([body],bakName(),{type:'application/json'})}catch(_){}
+  if((TOUCH||IN_APP)&&file&&navigator.canShare?.({files:[file]})){
+    navigator.share({files:[file],title:'記帳本備份'}).then(()=>toast(`已送出備份檔（${n} 筆），記得存到「檔案」或傳給自己`,null,5000)).catch(e=>{if(e.name==='AbortError')toast('沒有存備份檔');else showText('copy',body)});
+    return}
+  if(IN_APP){showText('copy',body);return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'application/json'}));a.download=bakName();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast(`已下載備份檔（${n} 筆）`);
+}
+function showText(kind,body){
+  const d=$('#dp'),x=$('#dpx'),cp=kind==='copy';
+  $('#dpi').innerHTML=ico(cp?'dl':'ul',26);
+  $('#dpt').textContent=cp?'用複製的方式備份':'貼上備份文字';
+  $('#dpm').textContent=cp?'這個瀏覽器（例如在 LINE 裡打開的網頁）不能存檔案。按「複製備份文字」，再貼到 LINE 的 Keep、記事本，或傳給自己保存。要還原時，到「設定」按「貼上備份文字」。':'把之前複製的備份文字整段貼到下面，就能還原。';
+  x.value=cp?body:'';x.readOnly=cp;x.placeholder=cp?'':'在這裡貼上備份文字';
+  $('#dpok').textContent=cp?'複製備份文字':'下一步';
+  $('#dpok').onclick=async e=>{e.preventDefault();
+    if(cp){let ok=false;try{await navigator.clipboard.writeText(body);ok=true}catch(_){x.focus();x.select();try{ok=document.execCommand('copy')}catch(_){}}
+      if(ok){d.close();toast(`已複製備份文字（${txs.length} 筆），記得貼到安全的地方`,null,5000)}else toast('請長按上面的文字，選「全選」再「拷貝」');}
+    else{const t=x.value.trim();if(!t){toast('請先貼上備份文字');return}d.close();restoreFrom(t)}};
+  d.showModal();x.scrollTop=0;if(!cp)x.focus();
 }
 function askDanger({icon='alert',title,msg,ok='確定清除',type=true,bak=true}){
   const d=$('#dz');$('#dzi').innerHTML=ico(icon,26);$('#dzt').textContent=title;$('#dzm').innerHTML=msg;$('#dzok').textContent=ok;
@@ -909,14 +943,16 @@ async function doReplace(nt,nc,msg){
 }
 $('#bakdl').addEventListener('click',downloadBak);
 $('#bakup').addEventListener('click',()=>$('#bakfile').click());
-$('#bakfile').addEventListener('change',async e=>{
-  const f=e.target.files[0];e.target.value='';if(!f)return;
-  let o;try{o=JSON.parse(await f.text())}catch(_){toast('這不是記帳本的備份檔');return}
+async function restoreFrom(text){
+  let o;try{o=JSON.parse(text)}catch(_){toast('這不是記帳本的備份檔');return}
   if(!o||!Array.isArray(o.txs)||!o.cfg){toast('這不是記帳本的備份檔');return}
   const nc=migCfg({...clone(DEF),...o.cfg,migDebit:o.cfg.migDebit,migEasy:o.cfg.migEasy,cgV:o.cfg.cgV}),when=o.at?fmtD(o.at.slice(0,10)):'';
   if(!await askDanger({icon:'ul',title:'用備份檔取代目前的資料？',msg:`備份檔${when?`（${when} 備份）`:''}有 <b>${o.txs.length} 筆</b>紀錄。<br>還原後，目前的 <b>${txs.length} 筆</b>會被換掉。`,ok:'還原',type:false}))return;
   doReplace(o.txs,nc,`已還原 ${o.txs.length} 筆`);
-});
+}
+$('#bakfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)restoreFrom(await f.text())});
+$('#bakcopy').addEventListener('click',()=>showText('copy',bakBody()));
+$('#bakpaste').addEventListener('click',()=>showText('paste'));
 $('#dclr-rng').addEventListener('click',async()=>{
   const l=inRng(),ids=new Set(l.map(t=>t.id));let a=$('#dfrom').value,b=$('#dto').value;if(a>b)[a,b]=[b,a];
   if(!await askDanger({icon:'trash',title:`清除 ${fmtD(a)} 到 ${fmtD(b)} 的紀錄？`,msg:`會刪除這段期間的 <b>${l.length} 筆</b>紀錄${isCloud()?'，也會從你的帳號刪除':''}。其他日期的紀錄不受影響。`}))return;
