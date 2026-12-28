@@ -503,10 +503,13 @@ function migCfg(c){if(Array.isArray(c.methods)){const one=c.methods.find(m=>m.na
   c.ci={...(DEF.ci||{}),...(c.ci||{})};
   for(const [k,ty] of [['cats','out'],['inCats','in']]){const have=new Set(cgNames(c.cg[ty]));(c[k]||[]).forEach(x=>{if(x&&!have.has(x)){c.cg[ty].push([x,[]]);have.add(x)}})}
   syncCats(c);const ms=c.methods=(c.methods||[]).map(m=>({...m}));const b=ms.find(m=>m.id==='bank');if(b&&b.name==='轉帳／金融卡')b.name='轉帳';if(!c.migDebit){if(!ms.some(m=>m.kind==='debit')){const i=ms.findIndex(m=>m.id==='bank');ms.splice(i<0?ms.length:i+1,0,{id:'debit',name:'金融卡',kind:'debit'})}c.migDebit=true}
-  if(!c.migEasy){if(!ms.some(m=>m.name==='悠遊卡')){const i=ms.findIndex(m=>m.id==='epay');ms.splice(i<0?ms.length:i+1,0,{id:'easy',name:'悠遊卡',kind:'stored'})}c.migEasy=true}return c}
+  if(!c.migEasy){if(!ms.some(m=>m.name==='悠遊卡')){const i=ms.findIndex(m=>m.id==='epay');ms.splice(i<0?ms.length:i+1,0,{id:'easy',name:'悠遊卡',kind:'stored'})}c.migEasy=true}
+  if(!c.migLP&&Array.isArray(c.methods)){const ms=c.methods,lp=ms.find(m=>/line\s*pay/i.test(m.name));if(lp&&lp.kind==='epay'){lp.kind='card';lp.close=lp.close||15}
+    if(!ms.some(m=>m.name==='全支付'||m.id==='pxpay')){const i=lp?ms.indexOf(lp)+1:ms.length;ms.splice(i,0,{id:'pxpay',name:'全支付',kind:'card',close:15})}c.migLP=true}
+  return c}
 const COLORS=['var(--c1)','var(--c3)','var(--c2)','var(--c5)','var(--c6)','var(--c4)','var(--c0)'];
-const DEF={migDebit:true,migEasy:true,
-  methods:[{id:'cash',name:'現金',kind:'cash'},{id:'bank',name:'轉帳',kind:'bank'},{id:'debit',name:'金融卡',kind:'debit'},{id:'epay',name:'LINE Pay',kind:'epay'},{id:'easy',name:'悠遊卡',kind:'stored'},{id:'card1',name:'信用卡',kind:'card',close:15}],
+const DEF={migDebit:true,migEasy:true,migLP:true,
+  methods:[{id:'cash',name:'現金',kind:'cash'},{id:'bank',name:'轉帳',kind:'bank'},{id:'debit',name:'金融卡',kind:'debit'},{id:'epay',name:'LINE Pay',kind:'card',close:15},{id:'pxpay',name:'全支付',kind:'card',close:15},{id:'easy',name:'悠遊卡',kind:'stored'},{id:'card1',name:'信用卡',kind:'card',close:15}],
   cgV:2,
   cg:{out:[["餐飲", ["早餐", "午餐", "晚餐", "點心", "飲料"]], ["購物", ["服飾", "鞋包", "美妝", "3C數碼", "日用品"]], ["交通", ["汽車", "公車捷運", "機車", "火車高鐵", "飛機出遊"]], ["居住", ["房租房貸", "水電瓦斯", "居家修繕", "網路電信", "物業清潔"]], ["娛樂", ["電影娛樂", "遊戲電玩", "演唱休閒", "旅遊度假", "運動健身"]], ["醫療健康", ["藥品", "看診醫療", "牙齒保健", "保健食品", "日常護理"]], ["儲蓄與其他", ["存款儲蓄", "投資理財", "人情禮金", "寵物開銷", "進修學習", "其他"]]],in:[["工作", ["薪水", "獎金", "加班費", "接案收入"]], ["家庭", ["家用", "零用錢"]], ["投資", ["股利", "利息"]], ["退休", ["退休金", "年金"]], ["退款", ["退款"]], ["其他收入", ["其他收入"]]]},
   ci:{"薪水": "img:income", "獎金": "img:ledger", "加班費": "briefcase", "接案收入": "hand", "家用": "home", "零用錢": "img:ledger", "股利": "img:invest", "利息": "img:savings", "退休金": "coins", "年金": "calc", "退款": "swap", "其他收入": "grid", "工作": "img:income", "家庭": "home", "投資": "img:invest", "退休": "coins", "早餐": "img:breakfast", "午餐": "img:lunch", "晚餐": "img:dinner", "點心": "img:snack", "飲料": "img:drink", "服飾": "img:clothes", "鞋包": "img:shoes", "美妝": "img:makeup", "3C數碼": "img:gadget", "日用品": "img:daily", "汽車": "img:car", "公車捷運": "img:bus", "機車": "img:scooter", "火車高鐵": "img:train", "飛機出遊": "img:plane", "房租房貸": "img:rent", "水電瓦斯": "img:utility", "居家修繕": "img:furniture", "網路電信": "img:telecom", "物業清潔": "img:cleaning", "電影娛樂": "img:movie", "遊戲電玩": "img:game", "演唱休閒": "img:concert", "旅遊度假": "img:travel", "運動健身": "img:fitness", "藥品": "img:medicine", "看診醫療": "img:clinic", "牙齒保健": "img:tooth", "保健食品": "img:supplement", "日常護理": "img:care", "存款儲蓄": "img:savings", "投資理財": "img:invest", "人情禮金": "img:gift", "寵物開銷": "img:pet", "進修學習": "img:study", "餐飲": "img:lunch", "購物": "img:clothes", "交通": "img:bus", "居住": "img:rent", "娛樂": "img:movie", "醫療健康": "img:medicine", "儲蓄與其他": "img:savings", "其他": "grid"},
@@ -545,7 +548,7 @@ st.sb=st.month;st.sa=(()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth
 let imp=[],delArm='';
 const LK='ledger.v1';
 
-function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LK)||'{}');if(o.cfg){cfg=migCfg({...clone(DEF),...o.cfg,migDebit:o.cfg.migDebit,migEasy:o.cfg.migEasy,cgV:o.cfg.cgV});hadLocalCfg=true}txs=Array.isArray(o.txs)?o.txs:[]}catch(e){}}
+function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LK)||'{}');if(o.cfg){cfg=migCfg({...clone(DEF),...o.cfg,migDebit:o.cfg.migDebit,migEasy:o.cfg.migEasy,migLP:o.cfg.migLP,cgV:o.cfg.cgV});hadLocalCfg=true}txs=Array.isArray(o.txs)?o.txs:[]}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({cfg,txs}))}catch(e){}}
 function upsert(t){const i=txs.findIndex(x=>x.id===t.id);if(i<0)txs.push(t);else txs[i]=t}
 let api={
@@ -1064,7 +1067,7 @@ $('#meths').addEventListener('change',async e=>{
   await cfgSave();
 });
 $('#meths').addEventListener('click',async e=>{const b=e.target.closest('[data-off]');if(!b)return;const m=cfg.methods[+b.dataset.off];m.off=!m.off;await cfgSave()});
-$('#addm').addEventListener('click',async()=>{const n=cfg.methods.filter(m=>m.kind==='card').length+1;cfg.methods.push({id:'m_'+Date.now().toString(36),name:'信用卡 '+n,kind:'card',close:15});await cfgSave();toast('已新增，記得改名和結帳日')});
+$('#addm').addEventListener('click',async()=>{cfg.methods.push({id:'m_'+Date.now().toString(36),name:'新的支付方式',kind:'epay'});await cfgSave();toast('已新增，記得改名和選類型')});
 $('#savecat').addEventListener('click',async()=>{
   const sp=s=>[...new Set(s.split(/[,，、]/).map(x=>x.trim()).filter(Boolean))];
   const pg=txt=>{const seen=new Set(),out=[];txt.split(/\n/).forEach(l=>{l=l.trim();if(!l)return;const k=l.search(/[:：]/);const n=(k<0?l:l.slice(0,k)).trim().replace(/[,，、]/g,'');if(!n||seen.has(n))return;seen.add(n);const ss=k<0?[]:sp(l.slice(k+1)).filter(x=>!seen.has(x));ss.forEach(x=>seen.add(x));out.push([n,ss])});return out};
@@ -1139,7 +1142,7 @@ $('#bakup').addEventListener('click',()=>$('#bakfile').click());
 async function restoreFrom(text){
   let o;try{o=JSON.parse(text)}catch(_){toast('這不是貓熊食光帳的備份檔');return}
   if(!o||!Array.isArray(o.txs)||!o.cfg){toast('這不是貓熊食光帳的備份檔');return}
-  const nc=migCfg({...clone(DEF),...o.cfg,migDebit:o.cfg.migDebit,migEasy:o.cfg.migEasy,cgV:o.cfg.cgV}),when=o.at?fmtD(o.at.slice(0,10)):'';
+  const nc=migCfg({...clone(DEF),...o.cfg,migDebit:o.cfg.migDebit,migEasy:o.cfg.migEasy,migLP:o.cfg.migLP,cgV:o.cfg.cgV}),when=o.at?fmtD(o.at.slice(0,10)):'';
   if(!await askDanger({icon:'ul',title:'用備份檔取代目前的資料？',msg:`備份檔${when?`（${when} 備份）`:''}有 <b>${o.txs.length} 筆</b>紀錄。<br>還原後，目前的 <b>${txs.length} 筆</b>會被換掉。`,ok:'還原',type:false}))return;
   doReplace(o.txs,nc,`已還原 ${o.txs.length} 筆`);
 }
@@ -1256,7 +1259,7 @@ async function loadCloud(uid){
     txs=all.map(r=>({...r.data,id:r.id}));
     const{data:s,error:e2}=await sb.from('settings').select('data').maybeSingle();if(e2)throw e2;
     cfgReady=true;
-    if(s?.data)cfg=migCfg({...clone(DEF),...s.data,migDebit:s.data.migDebit,migEasy:s.data.migEasy,cgV:s.data.cgV});else if(pendCfg)await api.saveCfg();else cfg=clone(DEF);
+    if(s?.data)cfg=migCfg({...clone(DEF),...s.data,migDebit:s.data.migDebit,migEasy:s.data.migEasy,migLP:s.data.migLP,cgV:s.data.cgV});else if(pendCfg)await api.saveCfg();else cfg=clone(DEF);
     const have=new Set(txs.map(t=>t.id)),up=pending.filter(t=>!have.has(t.id));
     if(up.length){const{error}=await sb.from('transactions').upsert(up.map(t=>({user_id:uid,id:t.id,data:t,updated_at:now()})));if(!error){up.forEach(upsert);toast(`已把試用時記的 ${up.length} 筆搬到你的帳號`)}}
     try{localStorage.removeItem(LK);localStorage.removeItem(TK)}catch(_){}
