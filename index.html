@@ -150,7 +150,7 @@ button.chip.dash{border-style:dashed;color:var(--mute);background:transparent}
 .ct.add .ci{background:transparent;border:1.5px dashed var(--line);color:var(--mute)}.ct.add{color:var(--mute)}
 .ct>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ci.big{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--soft);flex:none}
-.amtrow{display:grid;grid-template-columns:auto auto minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0}
+.amtrow{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0}
 .amtrow .cur{font-weight:700;font-size:12px;background:var(--soft);border-radius:7px;padding:3px 6px;color:var(--mute)}
 .amtrow .amtIn{border:0;background:transparent;padding:0 4px;min-height:48px;font-size:30px}
 .amtrow #f-note{border:0;border-inline-start:1px solid var(--line);border-radius:0;background:transparent;min-height:40px;font-size:15px}
@@ -301,6 +301,8 @@ body.home .io .lab img{width:20px;height:20px}
 @media(prefers-reduced-motion:reduce){.fabc{animation:none}.fab svg{transition:none}}
 .ct.add .ci.plus{border:2px dashed var(--acc);background:transparent;color:var(--out);display:grid;place-items:center}
 .ct.add:hover .ci.plus{background:var(--soft)}
+.k.eq{grid-row:span 2;background:var(--acc);border-color:var(--acc);color:var(--accInk);font-size:30px;min-height:0}
+#f-save.savebtn{display:flex;align-items:center;justify-content:center;width:100%;max-width:520px;margin:14px auto 0;min-height:58px;border-radius:999px;font-size:19px;font-weight:700;background:var(--out);border:2px solid var(--ink);color:#fff}
 </style>
 </head>
 <body>
@@ -638,7 +640,7 @@ function drawForm(){
   const cats=CGT(ty).flatMap(([g,ss])=>ss.length?ss:[g]);
   if(st.cat&&!cats.includes(st.cat))cats.unshift(st.cat);
   if(!st.cat){st.item='';st.iedit=false}
-  const keys=['7','8','9','÷','AC','4','5','6','×','bs','1','2','3','+','ok','00','0','.','-'];
+  const keys=['7','8','9','÷','AC','4','5','6','×','bs','1','2','3','+','=','00','0','.','-'];
   $('#form').innerHTML=`
     <div class="top"><h2 style="margin:0">${ed?'修改這筆':'記一筆'}</h2>${seg}</div>
     <div class="cgrid" id="f-c" role="group" aria-label="${tl}分類">
@@ -646,15 +648,17 @@ function drawForm(){
       <button class="ct add" data-addc="1" aria-label="新增${tl}項目"><span class="ci plus">${ico('plus',28)}</span><span>新增項目</span></button>
     </div>
     ${itemRow(ty)}
-    <div class="amtrow"><span class="ci big">${icoX(st.cat?icC(st.cat,ty):(ty==='in'?'img:income':'img:expense'),24)}</span><span class="cur">NT$</span><input id="f-amt" class="amtIn" inputmode="${COARSE?'none':'decimal'}" autocomplete="off" aria-label="金額" placeholder="0" value="${esc(st.amt)}"><input id="f-note" aria-label="備註" value="${esc(st.note)}" placeholder="備註"></div>
+    <div class="amtrow"><span class="ci big">${icoX(st.cat?icC(st.cat,ty):(ty==='in'?'img:income':'img:expense'),24)}</span><span class="cur">NT$</span><input id="f-amt" class="amtIn" inputmode="${COARSE?'none':'decimal'}" autocomplete="off" aria-label="金額" placeholder="0" value="${esc(st.amt)}"></div>
     <div class="chips" id="f-m" role="group" aria-label="付款方式">${methods().map(m=>`<button class="chip m ${st.method===m.id?'on':''}" data-m="${esc(m.id)}">${ico(KIC[m.kind]||'dots',17)}${esc(m.name)}</button>`).join('')}</div>
     ${ed?.items?.length?`<label>發票品項</label><div class="items">${ed.items.map(i=>esc(i.name)+' '+nt(i.amount)).join('、')}</div>`:''}
     <div class="dbar"><button class="dn" data-dd="-1" aria-label="前一天">${ico('back',20)}</button><span class="dl">${ico('cal',20)}<b>${dLabel(st.date||todayS())}</b><input type="date" id="f-date" value="${esc(st.date)}" aria-label="選日期"></span><button class="dn" data-dd="1" aria-label="後一天"><span class="flip">${ico('back',20)}</span></button></div>
-    <div class="kp">${keys.map(k=>k==='ok'?`<button class="k ok" id="f-save">${ed?'儲存':'記下'}</button>`:`<button class="k ${/[÷×+\-]/.test(k)?'op':k==='AC'||k==='bs'?'fn':''}" data-k="${k}" aria-label="${k==='bs'?'刪除一個字':k==='AC'?'全部清除':k}">${k==='bs'?ico('bksp',22):k}</button>`).join('')}</div>
+    <div class="kp">${keys.map(k=>k==='='?`<button class="k eq" data-k="=" aria-label="等於，算出金額">=</button>`:`<button class="k ${/[÷×+\-]/.test(k)?'op':k==='AC'||k==='bs'?'fn':''}" data-k="${k}" aria-label="${k==='bs'?'刪除一個字':k==='AC'?'全部清除':k}">${k==='bs'?ico('bksp',22):k}</button>`).join('')}</div>
+    <button class="pri savebtn" id="f-save">${ed?'儲存修改':'記下這筆'}</button>
     ${ed?`<div class="acts"><button class="ghost" id="f-cancel">取消修改</button><button class="warn" id="f-del">${delArm===ed.id?'確定刪除？':'刪除這筆'}</button></div>`:''}`;
 }
 function kp(k){let s=st.amt||'';
-  if(k==='AC')s='';else if(k==='bs')s=s.slice(0,-1);
+  if(k==='='){if(!/\d[+\-×÷]\d/.test(s))return;const v=calcAmt(s);if(!isFinite(v)){toast('算式看不懂，請檢查一下');return}s=String(v)}
+  else if(k==='AC')s='';else if(k==='bs')s=s.slice(0,-1);
   else if(/[+\-×÷]/.test(k)){if(!s)return;s=/[+\-×÷]$/.test(s)?s.slice(0,-1)+k:s+k}
   else if(k==='.'){const last=s.split(/[+\-×÷]/).pop();if(last.includes('.'))return;s+=(last?'':'0')+'.'}
   else{if(s.length>18)return;if(s==='0'&&k!=='.')s='';s+=k}
