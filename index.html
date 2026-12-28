@@ -299,6 +299,8 @@ body.home .io .lab img{width:20px;height:20px}
 @keyframes fabin{from{opacity:0;transform:translateY(12px)}}
 @media(max-width:600px){.fabo{bottom:calc(158px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.fabc{animation:none}.fab svg{transition:none}}
+.ct.add .ci.plus{border:2px dashed var(--acc);background:transparent;color:var(--out);display:grid;place-items:center}
+.ct.add:hover .ci.plus{background:var(--soft)}
 </style>
 </head>
 <body>
@@ -640,8 +642,8 @@ function drawForm(){
   $('#form').innerHTML=`
     <div class="top"><h2 style="margin:0">${ed?'修改這筆':'記一筆'}</h2>${seg}</div>
     <div class="cgrid" id="f-c" role="group" aria-label="${tl}分類">
-      <button class="ct add" data-addc="1"><span class="ci">${icoX('img:custom',26)}</span><span>新增分類</span></button>
       ${cats.map(c=>`<button class="ct ${st.cat===c?'on':''}" data-c="${esc(c)}" aria-pressed="${st.cat===c}"><span class="ci">${icoX(icC(c,ty),26)}</span><span>${esc(c)}</span></button>`).join('')}
+      <button class="ct add" data-addc="1" aria-label="新增${tl}項目"><span class="ci plus">${ico('plus',28)}</span><span>新增項目</span></button>
     </div>
     ${itemRow(ty)}
     <div class="amtrow"><span class="ci big">${icoX(st.cat?icC(st.cat,ty):(ty==='in'?'img:income':'img:expense'),24)}</span><span class="cur">NT$</span><input id="f-amt" class="amtIn" inputmode="${COARSE?'none':'decimal'}" autocomplete="off" aria-label="金額" placeholder="0" value="${esc(st.amt)}"><input id="f-note" aria-label="備註" value="${esc(st.note)}" placeholder="備註"></div>
